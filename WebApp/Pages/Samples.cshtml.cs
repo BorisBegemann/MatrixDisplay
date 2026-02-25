@@ -38,7 +38,7 @@ public class Samples : PageModel
         _logger.LogInformation("Received sample index {0}", sampleIndex);
         var imageName = SampleImages[sampleIndex];
         var img = Image.Load($"wwwroot/img/{imageName}");
-        var displayImage = new DisplayImage(img.CloneAs<Rgb24>());
+        var displayImage = DisplayImage.FromImage(img.CloneAs<Rgb24>());
         _queue.EnqueueImage(displayImage);
         return new EmptyResult();
     }
