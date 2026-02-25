@@ -1,12 +1,269 @@
 ﻿@page
 @model WebApp.Pages.DrawModel
-<script src="/js/canvas.js"></script>
-<div class="text-center">
-    <canvas id="can" width="580" height="104" style="touch-action: none;"></canvas>
-    <input type="button" value="Clear" id="clr" size="23" onclick="erase()">
-    <input type="button" value="Send" id="snd" size="23" onclick="send()">
-    <input type="button" value="Save" id="sav" size="23" onclick="save()">
-    <script>
-        window.addEventListener('DOMContentLoaded', init, false);
-    </script>
+<style>
+    .toolbar {
+        display: flex;
+        flex-direction: row;
+        gap: 5px;
+        padding: 5px;
+        background: #333;
+        border-radius: 5px;
+    }
+    .tool-btn {
+        width: 36px;
+        height: 36px;
+        border: 2px solid #555;
+        border-radius: 5px;
+        background: #444;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        color: white;
+    }
+    .tool-btn:hover {
+        background: #555;
+    }
+    .tool-btn.active {
+        border-color: #0af;
+        background: #0af3;
+    }
+    .color-btn {
+        width: 36px;
+        height: 36px;
+        border: 2px solid #555;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+    .color-btn.active {
+        border-color: #0af;
+    }
+    .color-submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 3px;
+        padding: 3px;
+        background: #333;
+        border-radius: 3px;
+        z-index: 10;
+    }
+    .color-submenu .color-btn {
+        width: 20px;
+        height: 20px;
+    }
+    .tool-wrapper {
+        position: relative;
+    }
+    .tool-wrapper.show-colors .color-submenu {
+        display: flex;
+    }
+    .tool-wrapper.show-text .text-submenu {
+        display: flex;
+    }
+    .tool-wrapper.show-image .image-submenu {
+        display: flex;
+    }
+    .tool-wrapper.show-brush .brush-submenu {
+        display: flex;
+    }
+    .tool-wrapper.show-threshold .threshold-submenu {
+        display: flex;
+    }
+    .threshold-submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 3px;
+        padding: 3px;
+        background: #333;
+        border-radius: 3px;
+        z-index: 10;
+        white-space: nowrap;
+        align-items: center;
+    }
+    .threshold-submenu input[type="range"] {
+        width: 100px;
+    }
+    .brush-submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 3px;
+        padding: 3px;
+        background: #333;
+        border-radius: 3px;
+        z-index: 10;
+    }
+    .image-submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 3px;
+        padding: 3px;
+        background: #333;
+        border-radius: 3px;
+        z-index: 10;
+        white-space: nowrap;
+    }
+    .text-submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 3px;
+        padding: 3px;
+        background: #333;
+        border-radius: 3px;
+        z-index: 10;
+        white-space: nowrap;
+    }
+    .text-submenu input[type="text"] {
+        width: 80px;
+        padding: 2px;
+        font-size: 12px;
+    }
+    .text-submenu select {
+        padding: 2px;
+        font-size: 11px;
+    }
+</style>
+<div style="display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center;">
+    <!-- Horizontal Toolbar -->
+    <div class="toolbar">
+        <button class="color-btn active" id="color-white" onclick="setColor('white')" style="background: white;" title="White"></button>
+        <button class="color-btn" id="color-blue" onclick="setColor('darkblue')" style="background: darkblue;" title="Blue"></button>
+        <div class="tool-wrapper" id="draw-wrapper">
+            <button class="tool-btn active" id="tool-draw" onclick="setTool('draw')" title="Draw">✏️</button>
+            <div class="brush-submenu">
+                <select id="brushSizeSelect" onchange="setBrushSize(this.value)" style="padding: 2px; font-size: 11px;">
+                    <option value="1">1px</option>
+                    <option value="2" selected>2px</option>
+                    <option value="3">3px</option>
+                    <option value="4">4px</option>
+                    <option value="5">5px</option>
+                    <option value="8">8px</option>
+                </select>
+            </div>
+        </div>
+        <div class="tool-wrapper" id="text-wrapper">
+            <button class="tool-btn" id="tool-text" onclick="setTool('text')" title="Text">T</button>
+            <div class="text-submenu">
+                <input type="text" id="textInput" placeholder="Text" style="width: 80px;" oninput="updatePlacedText()">
+                <select id="fontSelect" onchange="setFont(this.value); updatePlacedText();">
+                    <option value="Arial">Arial</option>
+                    <option value="Times New Roman">Times</option>
+                    <option value="Courier New">Courier</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Verdana">Verdana</option>
+                </select>
+                <select id="fontSizeSelect" onchange="setFontSize(this.value); updatePlacedText();">
+                    <option value="8">8</option>
+                    <option value="10">10</option>
+                    <option value="12">12</option>
+                    <option value="14">14</option>
+                    <option value="16" selected>16</option>
+                    <option value="20">20</option>
+                    <option value="24">24</option>
+                </select>
+                <button class="tool-btn" onclick="confirmText()" title="Done" style="width: 24px; height: 24px; font-size: 14px;">✓</button>
+            </div>
+        </div>
+        <button class="tool-btn" id="tool-select" onclick="setTool('select')" title="Select Area">⬚</button>
+        <div class="tool-wrapper" id="image-wrapper">
+            <button class="tool-btn" id="tool-image" onclick="document.getElementById('imageUpload').click()" title="Upload Image">🖼️</button>
+            <div class="image-submenu">
+                <button class="tool-btn" onclick="adjustImageScale(0.1)" title="Scale +" style="width: 24px; height: 24px; font-size: 14px;">+</button>
+                <button class="tool-btn" onclick="adjustImageScale(-0.1)" title="Scale -" style="width: 24px; height: 24px; font-size: 14px;">−</button>
+                <button class="tool-btn" onclick="cancelImage()" title="Cancel" style="width: 24px; height: 24px; font-size: 14px;">✕</button>
+            </div>
+        </div>
+        <div style="width: 1px; background: #555; margin: 0 5px; align-self: stretch;"></div>
+        <button class="tool-btn" onclick="fillSelection('white')" title="Fill White" style="background: white; color: black;">◻</button>
+        <button class="tool-btn" onclick="fillSelection('darkblue')" title="Fill Blue" style="background: darkblue;">◼</button>
+        <button class="tool-btn" onclick="applyInvert()" title="Invert">🔄</button>
+        <div class="tool-wrapper" id="threshold-wrapper">
+            <button class="tool-btn" id="tool-threshold" onclick="activateThreshold()" title="Threshold">⚡</button>
+            <div class="threshold-submenu">
+                <input type="range" id="thresholdSlider" min="0" max="255" value="128" oninput="setThreshold(this.value); document.getElementById('thresholdValue').textContent = this.value;">
+                <span id="thresholdValue" style="color: white; font-size: 11px; min-width: 30px;">128</span>
+                <button class="tool-btn" onclick="confirmThreshold()" title="Apply" style="width: 24px; height: 24px; font-size: 14px;">✓</button>
+            </div>
+        </div>
+        <div style="width: 1px; background: #555; margin: 0 5px; align-self: stretch;"></div>
+        <button class="tool-btn" onclick="erase()" title="Clear">🗑️</button>
+        <button class="tool-btn" onclick="send()" title="Send">📤</button>
+        <button class="tool-btn" onclick="save()" title="Save">💾</button>
+    </div>
+    
+    <!-- Canvas Area -->
+    <div style="margin-top: 40px;">
+        <canvas id="can" width="580" height="104" style="touch-action: none; border: 1px solid #ccc;"></canvas>
+    
+        <!-- Hidden file input -->
+        <input type="file" id="imageUpload" accept="image/*" onchange="handleImageUpload(this)" style="display: none;">
+        
+        
+    </div>
 </div>
+    
+<script src="/js/canvas.js"></script>
+<script>
+    window.addEventListener('DOMContentLoaded', init, false);
+    
+    // Override setTool to update button states
+    var originalSetTool = setTool;
+    setTool = function(tool) {
+        originalSetTool(tool);
+        document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+        var btn = document.getElementById('tool-' + tool);
+        if (btn) btn.classList.add('active');
+        // Show/hide draw submenu based on tool
+        var drawWrapper = document.getElementById('draw-wrapper');
+        if (tool === 'draw') {
+            drawWrapper.classList.add('show-brush');
+        } else {
+            drawWrapper.classList.remove('show-brush');
+        }
+        // Show/hide text submenu based on tool
+        var textWrapper = document.getElementById('text-wrapper');
+        if (tool === 'text') {
+            textWrapper.classList.add('show-text');
+        } else {
+            textWrapper.classList.remove('show-text');
+        }
+        // Show/hide image submenu based on tool
+        var imageWrapper = document.getElementById('image-wrapper');
+        if (tool === 'image') {
+            imageWrapper.classList.add('show-image');
+        } else {
+            imageWrapper.classList.remove('show-image');
+        }
+        // Show/hide threshold submenu based on tool
+        var thresholdWrapper = document.getElementById('threshold-wrapper');
+        if (tool === 'threshold') {
+            thresholdWrapper.classList.add('show-threshold');
+        } else {
+            thresholdWrapper.classList.remove('show-threshold');
+        }
+    };
+    
+    // Override setColor to update button states
+    var originalSetColor = setColor;
+    setColor = function(color) {
+        originalSetColor(color);
+        document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+        var btn = document.getElementById('color-' + (color === 'darkblue' ? 'blue' : 'white'));
+        if (btn) btn.classList.add('active');
+    };
+</script>
