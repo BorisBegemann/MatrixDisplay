@@ -50,7 +50,7 @@ public class SpiDisplayCommunicationService : IDisplayCommunicationService, ISpi
             _latchPinBack = _gpioController.OpenPin(BackLatchPin, PinMode.Output);
             _latchPinBack.Write(PinValue.Low);
         }
-        catch (PlatformNotSupportedException)
+        catch (Exception)
         {
             _logger.LogError($"Error initializing Hardware - Platform not supported");
         }

@@ -43,7 +43,7 @@ public class ImageConversionBlackBoxTest
             if (!File.Exists(baselineFile))
             {
                 using var image = Image.Load<Rgb24>(src);
-                var di = new DisplayImage(image);
+                var di = DisplayImage.FromImage(image);
                 var payload = di.GetPayload(0);
                 File.WriteAllBytes(baselineFile, payload);
             }
@@ -97,7 +97,7 @@ public class ImageConversionBlackBoxTest
         }
 
         using var image = Image.Load<Rgb24>(imagePath);
-        var di = new DisplayImage(image);
+        var di = DisplayImage.FromImage(image);
         var actual = di.GetPayload(0);
         var expected = File.ReadAllBytes(baselinePath);
 

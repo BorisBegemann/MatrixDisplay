@@ -31,7 +31,7 @@ public class DrawModel : PageModel
         var data = Convert.FromBase64String(image[22..]);
         using var ms = new MemoryStream(data);
         using var img = await Image.LoadAsync(ms);
-        var displayImage = new DisplayImage(img.CloneAs<Rgb24>());
+        var displayImage = DisplayImage.FromImage(img.CloneAs<Rgb24>());
         _queue.EnqueueImage(displayImage);
         return new EmptyResult();
 

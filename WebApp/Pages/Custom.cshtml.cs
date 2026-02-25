@@ -63,7 +63,7 @@ public class Custom : PageModel
     public IActionResult OnPostShowImage(string imageName)
     {
         using var img = Image.Load(Path.Combine(_environment.ContentRootPath, "uploads", imageName));
-        var displayImage = new DisplayImage(img.CloneAs<Rgb24>());
+        var displayImage = DisplayImage.FromImage(img.CloneAs<Rgb24>());
         _queue.EnqueueImage(displayImage);
         return new EmptyResult();
     }

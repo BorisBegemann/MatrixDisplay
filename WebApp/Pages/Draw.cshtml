@@ -1,12 +1,258 @@
 ﻿@page
 @model WebApp.Pages.DrawModel
-<script src="/js/canvas.js"></script>
-<div class="text-center">
-    <canvas id="can" width="580" height="104" style="touch-action: none;"></canvas>
-    <input type="button" value="Clear" id="clr" size="23" onclick="erase()">
-    <input type="button" value="Send" id="snd" size="23" onclick="send()">
-    <input type="button" value="Save" id="sav" size="23" onclick="save()">
-    <script>
-        window.addEventListener('DOMContentLoaded', init, false);
-    </script>
+<style>
+    .toolbar {
+        display: flex;
+        flex-direction: row;
+        gap: 2px;
+        padding: 4px 8px;
+        background: #fafafa;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    .tool-btn {
+        width: 32px;
+        height: 32px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #616161;
+        transition: background 0.15s, color 0.15s;
+    }
+    .tool-btn:hover {
+        background: #e0e0e0;
+    }
+    .tool-btn.active {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+    .tool-btn svg {
+        width: 20px;
+        height: 20px;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        fill: none;
+    }
+    .color-btn {
+        width: 18px;
+        height: 18px;
+        border: 1px solid #bdbdbd;
+        border-radius: 3px;
+        cursor: pointer;
+        align-self: center;
+    }
+    .color-btn.active {
+        border: 2px solid #1976d2;
+    }
+    .divider {
+        width: 1px;
+        background: #e0e0e0;
+        margin: 4px 6px;
+        align-self: stretch;
+    }
+    .tool-wrapper {
+        position: relative;
+    }
+    .tool-wrapper.show-text .text-submenu,
+    .tool-wrapper.show-image .image-submenu,
+    .tool-wrapper.show-brush .brush-submenu,
+    .tool-wrapper.show-threshold .threshold-submenu {
+        display: flex;
+    }
+    .submenu {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        flex-direction: row;
+        gap: 4px;
+        padding: 6px 8px;
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        z-index: 10;
+        white-space: nowrap;
+        align-items: center;
+        margin-top: 4px;
+    }
+    .threshold-submenu { display: none; position: absolute; top: 100%; left: 0; flex-direction: row; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; white-space: nowrap; align-items: center; margin-top: 4px; }
+    .brush-submenu { display: none; position: absolute; top: 100%; left: 0; flex-direction: row; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; white-space: nowrap; align-items: center; margin-top: 4px; }
+    .image-submenu { display: none; position: absolute; top: 100%; left: 0; flex-direction: row; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; white-space: nowrap; align-items: center; margin-top: 4px; }
+    .text-submenu { display: none; position: absolute; top: 100%; left: 0; flex-direction: row; gap: 4px; padding: 6px 8px; background: #fff; border: 1px solid #e0e0e0; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; white-space: nowrap; align-items: center; margin-top: 4px; }
+    .text-submenu input[type="text"] {
+        width: 80px;
+        padding: 4px 6px;
+        font-size: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        outline: none;
+    }
+    .text-submenu input[type="text"]:focus {
+        border-color: #1976d2;
+    }
+    .text-submenu select, .brush-submenu select {
+        padding: 4px 6px;
+        font-size: 12px;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        background: #fff;
+        outline: none;
+    }
+    .threshold-submenu input[type="range"] {
+        width: 100px;
+        accent-color: #1976d2;
+    }
+    .threshold-submenu span {
+        color: #616161;
+        font-size: 12px;
+        min-width: 30px;
+    }
+    .submenu-btn {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #616161;
+    }
+    .submenu-btn:hover {
+        background: #e0e0e0;
+    }
+    .submenu-btn svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        fill: none;
+    }
+</style>
+<div style="display: flex; flex-direction: column; gap: 10px; justify-content: center; align-items: center;">
+    <!-- Horizontal Toolbar -->
+    <div class="toolbar">
+        <button class="color-btn active" id="color-white" onclick="setColor('white')" style="background: #fff; display: flex; align-items: center; justify-content: center;" title="White"></button>
+        <button class="color-btn" id="color-blue" onclick="setColor('darkblue')" style="background: #00008b; display: flex; align-items: center; justify-content: center;" title="Blue"></button>
+        <div class="divider"></div>
+        <div class="tool-wrapper" id="draw-wrapper">
+            <button class="tool-btn active" id="tool-draw" onclick="setTool('draw')" title="Draw"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+            <div class="brush-submenu">
+                <select id="brushSizeSelect" onchange="setBrushSize(this.value)">
+                    <option value="1">1px</option>
+                    <option value="2" selected>2px</option>
+                    <option value="3">3px</option>
+                    <option value="4">4px</option>
+                    <option value="5">5px</option>
+                    <option value="8">8px</option>
+                </select>
+            </div>
+        </div>
+        <div class="tool-wrapper" id="text-wrapper">
+            <button class="tool-btn" id="tool-text" onclick="setTool('text')" title="Text"><svg viewBox="0 0 24 24"><path d="M5 4v3h5.5v12h3V7H19V4H5z"/></svg></button>
+            <div class="text-submenu">
+                <input type="text" id="textInput" placeholder="Text" oninput="updatePlacedText()">
+                <select id="fontSelect" onchange="setFont(this.value); updatePlacedText();">
+                    <option value="Arial">Arial</option>
+                    <option value="Times New Roman">Times</option>
+                    <option value="Courier New">Courier</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Verdana">Verdana</option>
+                </select>
+                <input type="number" id="fontSizeSelect" value="16" min="1" max="200" style="width: 50px;" onchange="setFontSize(this.value); updatePlacedText();" oninput="setFontSize(this.value); updatePlacedText();">
+                <button class="submenu-btn" onclick="confirmText()" title="Done"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
+            </div>
+        </div>
+        <button class="tool-btn" id="tool-select" onclick="setTool('select')" title="Select Area"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="1" stroke-dasharray="4 2"/></svg></button>
+        <div class="tool-wrapper" id="image-wrapper">
+            <button class="tool-btn" id="tool-image" onclick="document.getElementById('imageUpload').click()" title="Upload Image"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></button>
+            <div class="image-submenu">
+                <button class="submenu-btn" onclick="adjustImageScale(0.1)" title="Scale +"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <button class="submenu-btn" onclick="adjustImageScale(-0.1)" title="Scale -"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                <button class="submenu-btn" onclick="cancelImage()" title="Cancel"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <button class="tool-btn" onclick="fillSelection('white')" title="Fill White"><svg viewBox="0 0 24 24"><path d="M5 18l4-8 4 8"/><path d="M6 16h6"/><path d="M15 6c3 0 5 2 5 5 0 4-5 9-5 9s-5-5-5-9c0-3 2-5 5-5z"/></svg></button>
+        <button class="tool-btn" onclick="fillSelection('darkblue')" title="Fill Blue"><svg viewBox="0 0 24 24"><path d="M5 18l4-8 4 8"/><path d="M6 16h6"/><path d="M15 6c3 0 5 2 5 5 0 4-5 9-5 9s-5-5-5-9c0-3 2-5 5-5z" fill="#00008b"/></svg></button>
+        <button class="tool-btn" onclick="applyInvert()" title="Invert"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 010 18" fill="currentColor"/></svg></button>
+        <div class="tool-wrapper" id="threshold-wrapper">
+            <button class="tool-btn" id="tool-threshold" onclick="activateThreshold()" title="Threshold"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <div class="threshold-submenu">
+                <input type="range" id="thresholdSlider" min="0" max="255" value="128" oninput="setThreshold(this.value); document.getElementById('thresholdValue').textContent = this.value;">
+                <span id="thresholdValue">128</span>
+                <button class="submenu-btn" onclick="confirmThreshold()" title="Apply"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button>
+            </div>
+        </div>
+        <div class="divider"></div>
+        <button class="tool-btn" onclick="erase()" title="Clear"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></button>
+        <button class="tool-btn" onclick="send()" title="Send"><svg viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+        <button class="tool-btn" onclick="save()" title="Save"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></button>
+    </div>
+    
+    <!-- Canvas Area -->
+    <div style="margin-top: 40px;">
+        <canvas id="can" width="580" height="104" style="touch-action: none; border: 1px solid #ccc; width: 90vw; image-rendering: pixelated;"></canvas>
+    
+        <!-- Hidden file input -->
+        <input type="file" id="imageUpload" accept="image/*" onchange="handleImageUpload(this)" style="display: none;">
+        
+        
+    </div>
 </div>
+    
+<script src="/js/canvas.js"></script>
+<script>
+    window.addEventListener('DOMContentLoaded', init, false);
+    
+    // Override setTool to update button states
+    var originalSetTool = setTool;
+    setTool = function(tool) {
+        originalSetTool(tool);
+        document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+        var btn = document.getElementById('tool-' + tool);
+        if (btn) btn.classList.add('active');
+        // Show/hide draw submenu based on tool
+        var drawWrapper = document.getElementById('draw-wrapper');
+        if (tool === 'draw') {
+            drawWrapper.classList.add('show-brush');
+        } else {
+            drawWrapper.classList.remove('show-brush');
+        }
+        // Show/hide text submenu based on tool
+        var textWrapper = document.getElementById('text-wrapper');
+        if (tool === 'text') {
+            textWrapper.classList.add('show-text');
+        } else {
+            textWrapper.classList.remove('show-text');
+        }
+        // Show/hide image submenu based on tool
+        var imageWrapper = document.getElementById('image-wrapper');
+        if (tool === 'image') {
+            imageWrapper.classList.add('show-image');
+        } else {
+            imageWrapper.classList.remove('show-image');
+        }
+        // Show/hide threshold submenu based on tool
+        var thresholdWrapper = document.getElementById('threshold-wrapper');
+        if (tool === 'threshold') {
+            thresholdWrapper.classList.add('show-threshold');
+        } else {
+            thresholdWrapper.classList.remove('show-threshold');
+        }
+    };
+    
+    // Override setColor to update button states
+    var originalSetColor = setColor;
+    setColor = function(color) {
+        originalSetColor(color);
+        document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+        var btn = document.getElementById('color-' + (color === 'darkblue' ? 'blue' : 'white'));
+        if (btn) btn.classList.add('active');
+    };
+</script>
